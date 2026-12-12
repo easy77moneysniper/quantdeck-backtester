@@ -7,6 +7,7 @@ import {
 } from "@/components/terminal/ControlSidebar";
 import { ChartWorkspace } from "@/components/terminal/ChartWorkspace";
 import { KpiStrip } from "@/components/terminal/KpiStrip";
+import { PaperTradingConsole } from "@/components/terminal/PaperTradingConsole";
 import { TopBar } from "@/components/terminal/TopBar";
 import { TradeBlotter } from "@/components/terminal/TradeBlotter";
 import { executeBacktest, fetchHealth, fetchStrategies } from "@/lib/api";
@@ -54,6 +55,7 @@ export default function QuantTerminalPage() {
   const [error, setError] = useState<string | null>(null);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState<boolean>(false);
   const [focusedTrade, setFocusedTrade] = useState<TradeLogEntry | null>(null);
+  const [activeTab, setActiveTab] = useState<"backtest" | "paper">("backtest");
 
   const initialRunDone = useRef<boolean>(false);
 
@@ -186,42 +188,50 @@ export default function QuantTerminalPage() {
         health={health}
         healthError={healthError}
         meta={result?.meta ?? null}
+        activeTab={activeTab}
+        onChangeTab={setActiveTab}
         onToggleMobileSidebar={() => setMobileSidebarOpen((v) => !v)}
       />
 
-      <div className="flex flex-1">
-        <ControlSidebar
-          form={form}
-          strategies={strategies}
-          loading={loading}
-          error={error}
-          mobileOpen={mobileSidebarOpen}
-          onCloseMobile={() => setMobileSidebarOpen(false)}
-          onUpdateField={handleUpdateField}
-          onSelectStrategy={handleSelectStrategy}
-          onUpdateParam={handleUpdateParam}
-          onApplyDatePreset={handleApplyDatePreset}
-          onRunBacktest={() => runSimulation(form)}
-        />
-
-        <main className="min-w-0 flex-1 space-y-4 p-4">
-          <KpiStrip metrics={result?.metrics ?? null} loading={loading} />
-
-          <ChartWorkspace
-            data={result}
-            loading={loading}
-            focusedTrade={focusedTrade}
-          />
-
-          <TradeBlotter
-            trades={result?.trades ?? []}
-            symbol={result?.meta.symbol ?? form.symbol}
-            strategyId={result?.meta.strategy_id ?? form.strategyId}
-            selectedTradeId={focusedTrade?.trade_id ?? null}
-            onSelectTrade={(trade) => setFocusedTrade(trade)}
-          />
+      {activeTab === "paper" ? (
+        <main className="flex-1">
+          <PaperTradingConsole strategies={strategies} />
         </main>
-      </div>
+      ) : (
+        <div className="flex flex-1">
+          <ControlSidebar
+            form={form}
+            strategies={strategies}
+            loading={loading}
+            error={error}
+            mobileOpen={mobileSidebarOpen}
+            onCloseMobile={() => setMobileSidebarOpen(false)}
+            onUpdateField={handleUpdateField}
+            onSelectStrategy={handleSelectStrategy}
+            onUpdateParam={handleUpdateParam}
+            onApplyDatePreset={handleApplyDatePreset}
+            onRunBacktest={() => runSimulation(form)}
+          />
+
+          <main className="min-w-0 flex-1 space-y-4 p-4">
+            <KpiStrip metrics={result?.metrics ?? null} loading={loading} />
+
+            <ChartWorkspace
+              data={result}
+              loading={loading}
+              focusedTrade={focusedTrade}
+            />
+
+            <TradeBlotter
+              trades={result?.trades ?? []}
+              symbol={result?.meta.symbol ?? form.symbol}
+              strategyId={result?.meta.strategy_id ?? form.strategyId}
+              selectedTradeId={focusedTrade?.trade_id ?? null}
+              onSelectTrade={(trade) => setFocusedTrade(trade)}
+            />
+          </main>
+        </div>
+      )}
     </div>
   );
 }

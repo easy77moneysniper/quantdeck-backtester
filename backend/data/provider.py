@@ -76,7 +76,7 @@ class YFinanceProvider(DataProvider):
 
 
 class AlpacaProvider(DataProvider):
-    """Scaffold for Alpaca Market Data / Paper API provider."""
+    """Alpaca Market Data v2 provider (paper/sandbox compatible)."""
 
     name: str = "alpaca"
 
@@ -96,7 +96,42 @@ class AlpacaProvider(DataProvider):
             raise DataProviderError(
                 "Alpaca provider requires ALPACA_API_KEY and ALPACA_API_SECRET in .env (paper/sandbox recommended)."
             )
-        raise NotImplementedError("AlpacaProvider HTTP client is stubbed for future extension.")
+        import httpx
+
+        tf_map = {"1d": "1Day", "1wk": "1Week", "1h": "1Hour"}
+        alpaca_tf = tf_map.get(interval, "1Day")
+        clean_symbol = symbol.strip().upper()
+        url = f"https://data.alpaca.markets/v2/stocks/{clean_symbol}/bars"
+        headers = {
+            "APCA-API-KEY-ID": self.api_key,
+            "APCA-API-SECRET-KEY": self.api_secret,
+        }
+        params = {
+            "start": f"{start_date.isoformat()}T00:00:00Z",
+            "end": f"{end_date.isoformat()}T23:59:59Z",
+            "timeframe": alpaca_tf,
+            "adjustment": "all",
+            "limit": 10000,
+        }
+        try:
+            with httpx.Client(timeout=15.0) as client:
+                resp = client.get(url, headers=headers, params=params)
+            if resp.status_code >= 400:
+                raise DataProviderError(f"Alpaca Data API error ({resp.status_code}): {resp.text}")
+            bars = resp.json().get("bars") or []
+        except httpx.HTTPError as exc:
+            raise DataProviderError(f"Failed to fetch Alpaca bars for '{clean_symbol}': {exc}") from exc
+
+        if not bars:
+            raise SymbolNotFoundError(
+                f"No Alpaca OHLCV bars returned for '{clean_symbol}' between {start_date} and {end_date}."
+            )
+
+        frame = pd.DataFrame(bars).rename(
+            columns={"t": "timestamp", "o": "open", "h": "high", "l": "low", "c": "close", "v": "volume"}
+        )
+        frame["timestamp"] = pd.to_datetime(frame["timestamp"], utc=True)
+        return frame.set_index("timestamp")[["open", "high", "low", "close", "volume"]]
 
 
 class PolygonProvider(DataProvider):

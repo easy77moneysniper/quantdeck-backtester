@@ -7,6 +7,8 @@ interface TopBarProps {
   health: HealthResponse | null;
   healthError: boolean;
   meta: BacktestMeta | null;
+  activeTab: "backtest" | "paper";
+  onChangeTab: (tab: "backtest" | "paper") => void;
   onToggleMobileSidebar: () => void;
 }
 
@@ -14,20 +16,24 @@ export function TopBar({
   health,
   healthError,
   meta,
+  activeTab,
+  onChangeTab,
   onToggleMobileSidebar,
 }: TopBarProps) {
   return (
     <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between border-b border-slate-800/90 bg-[#0D1119]/95 px-4 backdrop-blur">
       <div className="flex items-center gap-3">
-        <button
-          id="mobile-sidebar-toggle"
-          type="button"
-          onClick={onToggleMobileSidebar}
-          className="inline-flex h-8 w-8 items-center justify-center rounded border border-slate-800 bg-slate-900/80 text-slate-300 hover:border-slate-700 hover:text-white lg:hidden"
-          aria-label="Toggle parameter sidebar"
-        >
-          <Menu className="h-4 w-4" />
-        </button>
+        {activeTab === "backtest" && (
+          <button
+            id="mobile-sidebar-toggle"
+            type="button"
+            onClick={onToggleMobileSidebar}
+            className="inline-flex h-8 w-8 items-center justify-center rounded border border-slate-800 bg-slate-900/80 text-slate-300 hover:border-slate-700 hover:text-white lg:hidden"
+            aria-label="Toggle parameter sidebar"
+          >
+            <Menu className="h-4 w-4" />
+          </button>
+        )}
 
         <div className="flex items-center gap-2.5">
           <div className="flex h-7 w-7 items-center justify-center rounded border border-sky-500/30 bg-sky-500/10 text-sky-400">
@@ -37,13 +43,43 @@ export function TopBar({
             <h1 className="text-sm font-semibold tracking-wide text-slate-100">
               QUANTDECK
             </h1>
-            <span className="hidden text-[11px] font-medium uppercase tracking-widest text-slate-500 sm:inline">
-              Backtest Terminal
+            <span className="hidden text-[11px] font-medium uppercase tracking-widest text-slate-500 xl:inline">
+              Terminal
             </span>
           </div>
         </div>
 
-        {meta && (
+        <nav
+          aria-label="Workspace mode"
+          className="ml-2 inline-flex rounded border border-slate-800 bg-[#0B0E14] p-0.5 text-xs"
+        >
+          <button
+            id="tab-backtest"
+            type="button"
+            onClick={() => onChangeTab("backtest")}
+            className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
+              activeTab === "backtest"
+                ? "bg-slate-800 text-sky-300"
+                : "text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            Backtest
+          </button>
+          <button
+            id="tab-paper-trading"
+            type="button"
+            onClick={() => onChangeTab("paper")}
+            className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
+              activeTab === "paper"
+                ? "bg-slate-800 text-emerald-300"
+                : "text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            Paper Trading
+          </button>
+        </nav>
+
+        {activeTab === "backtest" && meta && (
           <div className="hidden items-center gap-2 border-l border-slate-800 pl-3 md:flex">
             <span className="num-mono rounded bg-slate-800/80 px-2 py-0.5 text-xs font-semibold text-sky-300">
               {meta.symbol}
